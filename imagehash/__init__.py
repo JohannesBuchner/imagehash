@@ -109,7 +109,7 @@ class ImageHash:
 			raise TypeError('Other hash must not be None.')
 		if self.hash.size != other.hash.size:
 			raise TypeError('ImageHashes must be of the same shape.', self.hash.shape, other.hash.shape)
-		return numpy.count_nonzero(self.hash.flatten() != other.hash.flatten())
+		return numpy.count_nonzero(self.hash.ravel() != other.hash.ravel())
 
 	def __eq__(self, other):
 		# type: (object) -> bool

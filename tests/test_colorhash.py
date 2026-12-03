@@ -43,6 +43,33 @@ class Test(TestImageHash):
 	def test_colorhash_size(self):
 		self.check_hash_size(self.func, self.image)
 
+	def test_colorhash_transparency_fraction(self):
+		pixels = numpy.zeros((1, 4, 4), dtype=numpy.uint8)
+		pixels[..., 0] = 255
+		default_hash = imagehash.colorhash(Image.new('RGB', (4, 1), 'red'))
+
+		for transparent_count, bits in ((0, [0, 0, 0]), (2, [1, 0, 0]), (3, [1, 1, 0]), (4, [1, 1, 1])):
+			with self.subTest(transparent_count=transparent_count):
+				pixels[..., 3] = 128
+				pixels[:, :transparent_count, 3] = 0
+				image = Image.fromarray(pixels)
+				self.assertEqual(imagehash.colorhash(image), default_hash)
+
+				result = imagehash.colorhash(image, include_transparency=True)
+				self.assertEqual(result.hash.shape, (15, 3))
+				numpy.testing.assert_array_equal(result.hash[:-1], default_hash.hash)
+				numpy.testing.assert_array_equal(result.hash[-1], bits)
+				self.assertEqual(result, imagehash.hex_to_flathash(str(result), hashsize=15 * 3))
+
+	def test_colorhash_palette_transparency(self):
+		image = Image.new('P', (4, 1))
+		image.putpalette([255, 0, 0, 255, 0, 0])
+		image.putdata([0, 1, 1, 1])
+		image.info['transparency'] = 1
+
+		result = imagehash.colorhash(image, include_transparency=True)
+		numpy.testing.assert_array_equal(result.hash[-1], [1, 1, 0])
+
 	def check_hash_stored(self, func, image, binbits=CHECK_HASH_DEFAULT):
 		for bit in binbits:
 			image_hash = func(image, bit)

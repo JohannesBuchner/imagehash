@@ -393,8 +393,8 @@ def whash(image, hash_size=8, image_scale=None, mode='haar', remove_max_haar_ll=
 	return ImageHash(diff)
 
 
-def colorhash(image, binbits=3):
-	# type: (Image.Image, int) -> ImageHash
+def colorhash(image, binbits=3, include_transparency=False):
+	# type: (Image.Image, int, bool) -> ImageHash
 	"""
 	Color Hash computation.
 
@@ -406,6 +406,7 @@ def colorhash(image, binbits=3):
 	* the next 6*binbits encode the fraction in 6 bins of saturation, for mildly saturated parts of the remaining image
 
 	@binbits number of bits to use to encode each pixel fractions
+	@include_transparency append a binbits-wide bin for the fraction of pixels whose alpha is zero
 	"""
 
 	# bin in hsv space:
@@ -444,6 +445,11 @@ def colorhash(image, binbits=3):
 	bitarray = []
 	for v in values:
 		bitarray += [v // (2**(binbits - i - 1)) % 2**(binbits - i) > 0 for i in range(binbits)]
+	if include_transparency:
+		alpha = numpy.asarray(image.convert('RGBA').getchannel('A'))
+		fraction = (alpha == 0).mean()
+		value = min(maxvalue - 1, int(fraction * maxvalue))
+		bitarray += [bool(value & (1 << i)) for i in reversed(range(binbits))]
 	return ImageHash(numpy.asarray(bitarray).reshape((-1, binbits)))
 
 

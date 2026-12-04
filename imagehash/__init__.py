@@ -288,6 +288,9 @@ def phash_simple(image, hash_size=8, highfreq_factor=4):
 
 	@image must be a PIL instance.
 	"""
+	if hash_size < 2:
+		raise ValueError('Hash size must be greater than or equal to 2')
+
 	import scipy.fftpack
 	img_size = hash_size * highfreq_factor
 	image = image.convert('L').resize((img_size, img_size), ANTIALIAS)
@@ -333,6 +336,9 @@ def dhash_vertical(image, hash_size=8):
 	@image must be a PIL instance.
 	"""
 	# resize(w, h), but numpy.array((h, w))
+	if hash_size < 2:
+		raise ValueError('Hash size must be greater than or equal to 2')
+
 	image = image.convert('L').resize((hash_size, hash_size + 1), ANTIALIAS)
 	pixels = numpy.asarray(image)
 	# compute differences between rows

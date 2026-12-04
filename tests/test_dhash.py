@@ -25,5 +25,17 @@ class Test(TestImageHash):
 		self.check_hash_size(self.func, self.image)
 
 
+class TestVertical(TestImageHash):
+	def setUp(self):
+		self.image = self.get_data_image()
+		self.func = imagehash.dhash_vertical
+
+	def test_dhash_vertical_stored(self):
+		self.check_hash_stored(self.func, self.image)
+
+	def test_dhash_vertical_size(self):
+		self.check_hash_size(self.func, self.image)
+
+
 if __name__ == '__main__':
 	unittest.main()

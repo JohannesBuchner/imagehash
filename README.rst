@@ -63,6 +63,23 @@ dimensions also depend on the wavelet. With :code:`hash_size=16` and
 The demo script **find_similar_images** illustrates how to find similar
 images in a directory.
 
+Why can different images have the same difference hash?
+-------------------------------------------------------
+
+:code:`dhash` resizes an image in grayscale and records whether each pixel is
+brighter than its neighbor to the left. Different images can have the same
+pattern of increases. A flat gray image and an image with white on the left
+and black on the right both produce all-zero hashes::
+
+	>>> flat = Image.new('L', (9, 8), 128)
+	>>> descending = Image.new('L', (9, 8), 255)
+	>>> descending.paste(0, (4, 0, 9, 8))
+	>>> assert flat.tobytes() != descending.tobytes()
+	>>> assert imagehash.dhash(flat) - imagehash.dhash(descending) == 0
+
+A distance of zero means the hash bits agree. Use an exact byte comparison
+when you need to establish that two image files are identical.
+
 Source hosted at GitHub: https://github.com/JohannesBuchner/imagehash
 
 References

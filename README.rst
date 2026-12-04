@@ -81,6 +81,38 @@ References
 .. _pypi: https://pypi.python.org/pypi/ImageHash
 .. _crop_resistant_hashref: https://ieeexplore.ieee.org/document/6980335
 
+How to best read image files
+============================
+
+Pillow can decode a smaller version of a large JPEG with ``draft()``. Call it before any operation that loads pixels. The example also applies EXIF orientation and uses an embedded ICC profile to convert the image to sRGB before hashing. ICC conversion requires Pillow with LittleCMS support.
+
+.. code-block:: python
+
+    from io import BytesIO
+
+    import imagehash
+    from PIL import Image, ImageCms, ImageOps
+
+
+    def hash_jpeg(path, hash_size=8, *, use_draft=False):
+        with Image.open(path) as source:
+            if use_draft:
+                side = 4 * (hash_size + 1)
+                source.draft(source.mode, (side, side))
+
+            image = ImageOps.exif_transpose(source)
+            profile = image.info.get("icc_profile")
+            if profile:
+                image = ImageCms.profileToProfile(
+                    image, BytesIO(profile), ImageCms.createProfile("sRGB"),
+                    outputMode="RGB",
+                )
+            return imagehash.dhash(image, hash_size=hash_size)
+
+Call ``hash_jpeg(path, use_draft=True)`` to enable draft decoding. The requested dimensions are a hint. ``dhash()`` still resizes the image to ``(hash_size + 1, hash_size)`` in width and height. The example requests a square with four times the larger dimension on each side. ``dhash_vertical()`` swaps the width and height, ``average_hash()`` uses a square of side ``hash_size``, and ``phash()`` uses a square of side ``hash_size * highfreq_factor``.
+
+Draft decoding, orientation correction, and profile conversion can change hash values. Use the same preprocessing for the images you compare.
+
 Examples
 =========
 

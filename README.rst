@@ -65,6 +65,29 @@ images in a directory.
 
 Source hosted at GitHub: https://github.com/JohannesBuchner/imagehash
 
+Comparing color hashes
+----------------------
+
+Compare ``colorhash`` values made with the same settings. Subtracting two
+hashes counts the differing bits. The default color hash has 14 bins, with
+``binbits`` bits per bin. Use ``len(hash)`` for the total bit count and the
+upper bound on the distance.
+
+For example, the default ``binbits=3`` gives 42 bits::
+
+	>>> black_hash = imagehash.colorhash(Image.new('RGB', (16, 16), 'black'))
+	>>> white_hash = imagehash.colorhash(Image.new('RGB', (16, 16), 'white'))
+	>>> distance = black_hash - white_hash
+	>>> bits = len(black_hash)
+	>>> print(distance, bits)
+	6 42
+	>>> print(round(100.0 * (bits - distance) / bits, 2))
+	85.71
+
+Only the black and gray bins differ in this example. The empty hue bins
+match, so the percentage measures agreement between the encoded bits.
+``colorhash`` compares color distributions and ignores pixel positions.
+
 References
 -----------
 

@@ -92,8 +92,7 @@ you see.
 * **Transparency**: the alpha channel is dropped in the conversion, so a
   transparent pixel contributes whatever colour is stored underneath it (often
   black or white). Two images that look the same can then hash differently.
-  Flatten onto a fixed background first. The example assumes a white
-  background::
+  Here is how to remove transparency, assuming a white background::
 
 	>>> image = Image.open('tests/data/imagehash.png').convert('RGBA')
 	>>> background = Image.new('RGBA', image.size, (255, 255, 255, 255))

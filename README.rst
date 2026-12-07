@@ -207,6 +207,11 @@ For colorhash::
 	>>> hash_as_str = str(original_hash)
 	>>> restored_hash = imagehash.hex_to_flathash(hash_as_str, hashsize=3)
 
+Use :code:`colorhash(image, include_transparency=True)` to append a bin for
+the fraction of fully transparent pixels. Compare hashes with the same
+:code:`binbits` and transparency setting. To restore a hash made with this
+option, pass :code:`hashsize=15 * binbits` to :code:`hex_to_flathash()`.
+
 Efficient database search
 -------------------------
 

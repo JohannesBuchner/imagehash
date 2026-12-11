@@ -137,6 +137,38 @@ you see.
   hash. Mirroring, rotating and cropping do change the hash; for crops see
   :code:`crop_resistant_hash`.
 
+Optional draft decoding for large JPEGs
+---------------------------------------
+
+Pillow's `draft() <https://pillow.readthedocs.io/en/stable/reference/Image.html#PIL.Image.Image.draft>`__
+can reduce the number of pixels decoded from a large JPEG. Call it before any
+operation that loads pixels, including the preparation steps above. ImageHash
+still uses its usual interpolation for the final resize.
+
+.. code-block:: python
+
+    import imagehash
+    from PIL import Image
+
+
+    def hash_jpeg(path, hash_size=8, *, use_draft=False):
+        with Image.open(path) as image:
+            if use_draft:
+                side = 4 * (hash_size + 1)
+                image.draft(image.mode, (side, side))
+
+            return imagehash.dhash(image, hash_size=hash_size)
+
+Call ``hash_jpeg(path, use_draft=True)`` to enable draft decoding. The requested
+dimensions are a hint. This example requests a square with four times the
+larger dHash dimension on each side. ``dhash()`` resizes to
+``(hash_size + 1, hash_size)`` in width and height. ``dhash_vertical()`` swaps those
+dimensions. ``average_hash()`` uses a square of side ``hash_size``, and ``phash()``
+uses a square of side ``hash_size * highfreq_factor``.
+
+Draft decoding can change hash values. Use the same decoding and preparation
+settings for every image you compare.
+
 Examples
 =========
 

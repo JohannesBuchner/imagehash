@@ -180,21 +180,22 @@ For understanding hash distances, check out these excellent blog posts:
 Storing hashes
 ==============
 
-For square hashes such as :code:`average_hash`, use :code:`hex_to_hash`
-to restore an :code:`ImageHash` object from a hexadecimal string. Keep
-leading zeros because ImageHash uses the string length to recover the
-hash dimensions::
+As illustrated above, hashes can be turned into strings.
+The strings can be turned back into a ImageHash object as follows.
 
-	>>> original_hash = imagehash.average_hash(Image.open('tests/data/imagehash.png'))
+For single perceptual hashes::
+
+	>>> original_hash = imagehash.phash(Image.open('tests/data/imagehash.png'))
 	>>> hash_as_str = str(original_hash)
 	>>> print(hash_as_str)
-	ffd7918181c9ffff
-	>>> restored_hash = imagehash.hex_to_hash('ffd7918181c9ffff')
+	ba8c84536bd3c366
+	>>> restored_hash = imagehash.hex_to_hash(hash_as_str)
+	>>> print(restored_hash)
+	ba8c84536bd3c366
 	>>> assert restored_hash == original_hash
 	>>> assert str(restored_hash) == hash_as_str
-	>>> other_hash = imagehash.hex_to_hash('9f172786e71f1e00')
-	>>> print(restored_hash - other_hash)
-	33
+
+Keep leading zeros when saving the hexadecimal string. :code:`hex_to_hash` uses the string length to recover the dimensions of a square hash.
 
 For crop_resistant_hash::
 

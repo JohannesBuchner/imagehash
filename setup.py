@@ -24,7 +24,7 @@ setup(
 		'Source': 'https://github.com/JohannesBuchner/imagehash',
 		'Tracker': 'https://github.com/JohannesBuchner/imagehash/issues',
 	},
-	license='2-clause BSD License',
+	license='BSD-2-Clause',
 	description='Image Hashing library',
 	long_description=long_description,
 	long_description_content_type='text/x-rst',
@@ -32,7 +32,6 @@ setup(
 	classifiers=[
 		'Development Status :: 5 - Production/Stable',
 		'Intended Audience :: Developers',
-		'License :: OSI Approved :: BSD License',
 		'Programming Language :: Python :: 3',
 		'Programming Language :: Python :: 3 :: Only',
 		'Topic :: Multimedia :: Graphics',

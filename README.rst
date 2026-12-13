@@ -133,6 +133,15 @@ you see.
   every frame. Video files are not covered: decode the frames with a video
   library and hash each frame as an image.
 
+* **Large JPEGs**: :code:`image.draft(image.mode, (128, 128))`, called before
+  any other operation on the image, makes Pillow decode a JPEG at 1/2, 1/4 or
+  1/8 of its size, as long as both sides stay at 128 pixels or more. This is
+  faster. It can change hash values, so use the same setting for every image
+  you compare. :code:`image.draft("L", (128, 128))` also decodes a color JPEG
+  to grayscale while loading it. This suits all hash functions except
+  :code:`colorhash()`. See the Pillow documentation of `Image.draft()
+  <https://pillow.readthedocs.io/en/stable/reference/Image.html#PIL.Image.Image.draft>`_.
+
 * **What does not need preparation**: resolution and moderate JPEG
   compression. The images are shrunk to a few pixels before hashing, so a
   half-size copy or a quality-50 JPEG of the same picture usually gets the same

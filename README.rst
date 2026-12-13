@@ -52,6 +52,8 @@ Basic usage
 	>>> print(hash - otherhash)  # hamming distance
 	33
 
+See `Storing hashes`_ to load a saved hexadecimal string for comparison.
+
 Each algorithm can also have its hash size adjusted (or in the case of
 colorhash, its :code:`binbits`). Increasing the hash size allows an
 algorithm to store more detail in its hash, increasing its sensitivity
@@ -186,12 +188,14 @@ For single perceptual hashes::
 	>>> original_hash = imagehash.phash(Image.open('tests/data/imagehash.png'))
 	>>> hash_as_str = str(original_hash)
 	>>> print(hash_as_str)
-	ffd7918181c9ffff
+	ba8c84536bd3c366
 	>>> restored_hash = imagehash.hex_to_hash(hash_as_str)
 	>>> print(restored_hash)
-	ffd7918181c9ffff
+	ba8c84536bd3c366
 	>>> assert restored_hash == original_hash
 	>>> assert str(restored_hash) == hash_as_str
+
+Keep leading zeros when saving the hexadecimal string. :code:`hex_to_hash` uses the string length to recover the dimensions of a square hash.
 
 For crop_resistant_hash::
 

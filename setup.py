@@ -12,7 +12,7 @@ with open('README.rst', encoding='utf-8') as f:
 
 setup(
 	name='ImageHash',
-	version='5.0.1',
+	version='5.0.2',
 	author='Johannes Buchner',
 	author_email='buchner.johannes@gmx.at',
 	packages=['imagehash'],

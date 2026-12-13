@@ -42,7 +42,7 @@ except AttributeError:
 	# https://pillow.readthedocs.io/en/stable/deprecations.html
 	ANTIALIAS = Image.ANTIALIAS  # type: ignore
 
-__version__ = '5.0.1'
+__version__ = '5.0.2'
 
 """
 You may copy this file, if you keep the copyright information below:

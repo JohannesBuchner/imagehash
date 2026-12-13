@@ -1,3 +1,4 @@
 autopep8
 flake8
 mccabe
+mypy

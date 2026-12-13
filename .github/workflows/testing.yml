@@ -49,6 +49,7 @@ jobs:
         # stop the build if there are Python syntax errors or undefined names
         run: flake8 imagehash/ --show-source
       - name: Check typing with mypy
+        if: matrix.python-version == '3'
         run: mypy imagehash tests/*.py --follow-imports=silent --ignore-missing-imports
       - name: Test install from setup.py
         run: pip install .

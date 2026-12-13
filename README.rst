@@ -11,11 +11,7 @@ An image hashing library written in Python. ImageHash supports:
 * HSV color hashing (colorhash)
 * Crop-resistant hashing
 
-.. image:: https://github.com/JohannesBuchner/imagehash/actions/workflows/testing.yml/badge.svg
-   :target: https://github.com/JohannesBuchner/imagehash/actions/workflows/testing.yml
-
-.. image:: https://coveralls.io/repos/github/JohannesBuchner/imagehash/badge.svg
-   :target: https://coveralls.io/github/JohannesBuchner/imagehash
+|CI|_ |Coveralls|_ 
 
 Rationale
 =========
@@ -74,11 +70,18 @@ Source hosted at GitHub: https://github.com/JohannesBuchner/imagehash
 References
 -----------
 
-* Average hashing (`aHashref <https://www.hackerfactor.com/blog/index.php?/archives/432-Looks-Like-It.html>`__)
-* Perceptual hashing (`pHashref <https://www.hackerfactor.com/blog/index.php?/archives/432-Looks-Like-It.html>`__)
-* Difference hashing (`dHashref <https://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html>`__)
-* Wavelet hashing (`wHashref <https://fullstackml.com/wavelet-image-hash-in-python-3504fdd282b5>`__)
-* Crop-resistant hashing (`crop_resistant_hashref <https://ieeexplore.ieee.org/document/6980335>`__)
+* Average hashing (`aHashref`_)
+* Perceptual hashing (`pHashref`_)
+* Difference hashing (`dHashref`_)
+* Wavelet hashing (`wHashref`_)
+* Crop-resistant hashing (`crop_resistant_hashref`_)
+
+.. _aHashref: https://www.hackerfactor.com/blog/index.php?/archives/432-Looks-Like-It.html
+.. _pHashref: https://www.hackerfactor.com/blog/index.php?/archives/432-Looks-Like-It.html
+.. _dHashref: https://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html
+.. _wHashref: https://fullstackml.com/wavelet-image-hash-in-python-3504fdd282b5
+.. _pypi: https://pypi.python.org/pypi/ImageHash
+.. _crop_resistant_hashref: https://ieeexplore.ieee.org/document/6980335
 
 Preparing images
 ================
@@ -238,7 +241,7 @@ Changelog
 * 3.2: whash now also handles smaller-than-hash images
 
 * 3.0: dhash had a bug: It computed pixel differences vertically, not horizontally.
-       I modified it to follow `dHashref <https://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html>`_. The old function is available as dhash_vertical.
+       I modified it to follow `dHashref`_. The old function is available as dhash_vertical.
 
 * 2.0: Added whash
 
@@ -261,3 +264,9 @@ Other projects
 * https://pypi.org/project/dhash/
 * https://github.com/thorn-oss/perception (based on imagehash code, depends on opencv)
 * https://docs.opencv.org/3.4/d4/d93/group__img__hash.html
+
+.. |CI| image:: https://github.com/JohannesBuchner/imagehash/actions/workflows/testing.yml/badge.svg
+.. _CI: https://github.com/JohannesBuchner/imagehash/actions/workflows/testing.yml
+
+.. |Coveralls| image:: https://coveralls.io/repos/github/JohannesBuchner/imagehash/badge.svg
+.. _Coveralls: https://coveralls.io/github/JohannesBuchner/imagehash

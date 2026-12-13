@@ -83,9 +83,10 @@ release: dist ## package and upload a release
 	twine upload dist/*.tar.gz dist/*.whl
 
 dist: clean ## builds source and wheel package
-	$(PYTHON) setup.py sdist
-	$(PYTHON) setup.py bdist_wheel
+	$(PYTHON) -m pip install --upgrade build
+	$(PYTHON) -m build --sdist
+	$(PYTHON) -m build --wheel
 	ls -l dist
 
 install: clean ## install the package to the active Python's site-packages
-	$(PYTHON) setup.py install
+	$(PYTHON) -m pip install .

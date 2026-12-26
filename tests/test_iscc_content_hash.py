@@ -174,13 +174,13 @@ class Test(TestImageHash):
 		):
 			arr = numpy.full((64, 64), bg_val, dtype=dtype)
 			arr[16:48, 16:48] = fg_val
-			img = Image.fromarray(arr, mode=mode)
+			img = Image.fromarray(arr)
 
 			cropped = imagehash.preprocess_image(img, crop_borders=True)
 			self.assertEqual(cropped.size, (32, 32))
 			self.assertEqual(cropped.mode, mode)
 
-			uniform = Image.fromarray(numpy.full((32, 32), bg_val, dtype=dtype), mode=mode)
+			uniform = Image.fromarray(numpy.full((32, 32), bg_val, dtype=dtype))
 			kept = imagehash.preprocess_image(uniform, crop_borders=True)
 			self.assertEqual(kept.size, (32, 32))
 

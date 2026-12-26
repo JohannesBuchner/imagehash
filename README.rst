@@ -10,6 +10,7 @@ An image hashing library written in Python. ImageHash supports:
 * Wavelet hashing
 * HSV color hashing (colorhash)
 * Crop-resistant hashing
+* ISCC content hashing (iscc_content_hash)
 
 |CI|_ |Coveralls|_ 
 
@@ -75,6 +76,7 @@ References
 * Difference hashing (`dHashref`_)
 * Wavelet hashing (`wHashref`_)
 * Crop-resistant hashing (`crop_resistant_hashref`_)
+* ISCC content hashing (`isccref`_)
 
 .. _aHashref: https://www.hackerfactor.com/blog/index.php?/archives/432-Looks-Like-It.html
 .. _pHashref: https://www.hackerfactor.com/blog/index.php?/archives/432-Looks-Like-It.html
@@ -82,6 +84,7 @@ References
 .. _wHashref: https://fullstackml.com/wavelet-image-hash-in-python-3504fdd282b5
 .. _pypi: https://pypi.python.org/pypi/ImageHash
 .. _crop_resistant_hashref: https://ieeexplore.ieee.org/document/6980335
+.. _isccref: https://iscc.codes/
 
 Preparing images
 ================
@@ -90,6 +93,25 @@ The hash functions take a Pillow image and convert it themselves: to grayscale
 for the luminance hashes, to HSV for colorhash. A few kinds of input need
 preparation first, otherwise the hash describes something other than the picture
 you see.
+
+We recommend calling :code:`imagehash.preprocess_image()` first to apply EXIF
+orientation, composite alpha transparency onto a background colour (white by
+default), and crop exact uniform borders::
+
+	>>> image = imagehash.preprocess_image(Image.open('tests/data/imagehash.png'))
+	>>> hash = imagehash.phash(image)
+
+To compute an ISO 24138:2024 ISCC Content-Code Image hash (which applies
+:code:`preprocess_image()` and BICUBIC resampling)::
+
+	>>> iscc_hash = imagehash.iscc_content_hash(Image.open('tests/data/imagehash.png'))
+	>>> print(iscc_hash)
+	ba0ea4b52f193d0e
+
+Note that :code:`crop_borders=True` trims exact uniform borders matching the
+top-left pixel (equivalent to :code:`iscc-sdk` prior to v0.9.7, or
+:code:`image_trim_tolerant=False`), rather than near-uniform borders such as
+JPEG-compressed padding.
 
 * **Transparency**: the alpha channel is dropped in the conversion, so a
   transparent pixel contributes whatever colour is stored underneath it (often

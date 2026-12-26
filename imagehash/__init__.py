@@ -33,14 +33,16 @@ from __future__ import absolute_import, division, print_function
 import sys
 
 import numpy
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 try:
 	ANTIALIAS = Image.Resampling.LANCZOS
+	BICUBIC = Image.Resampling.BICUBIC
 except AttributeError:
 	# deprecated in pillow 10
 	# https://pillow.readthedocs.io/en/stable/deprecations.html
 	ANTIALIAS = Image.ANTIALIAS  # type: ignore
+	BICUBIC = Image.BICUBIC  # type: ignore
 
 __version__ = '5.0.3'
 
@@ -256,8 +258,102 @@ def average_hash(image, hash_size=8, mean=numpy.mean):
 	return ImageHash(diff)
 
 
-def phash(image, hash_size=8, highfreq_factor=4):
-	# type: (Image.Image, int, int) -> ImageHash
+def _pillow_border_bbox(image):
+	# type: (Image.Image) -> tuple[int, int, int, int] | None
+	"""
+	Compute bounding box of pixels differing from (0, 0) using Pillow ImageChops.
+	"""
+	bg_color = image.getpixel((0, 0))
+	if bg_color is None:
+		return None
+	bg = Image.new(image.mode, image.size, bg_color)
+	diff = ImageChops.difference(image, bg)
+	if 'A' not in image.getbands():
+		return diff.getbbox()
+	# Pillow's getbbox() on RGBA/LA only inspects the alpha channel; check all bands.
+	boxes = [b for b in (band.getbbox() for band in diff.split()) if b is not None]
+	if not boxes:
+		return None
+	return (
+		min(b[0] for b in boxes),
+		min(b[1] for b in boxes),
+		max(b[2] for b in boxes),
+		max(b[3] for b in boxes),
+	)
+
+
+def _numpy_border_bbox(image):
+	# type: (Image.Image) -> tuple[int, int, int, int] | None
+	"""
+	Compute bounding box of pixels differing from (0, 0) using NumPy.
+	"""
+	arr = numpy.asarray(image)
+	mask = arr != arr[0, 0]
+	if mask.ndim > 2:
+		mask = mask.any(axis=2)
+	ys, xs = numpy.nonzero(mask)
+	if ys.size == 0:
+		return None
+	return (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+
+
+def _crop_uniform_borders(image):
+	# type: (Image.Image) -> Image.Image
+	"""
+	Crop uniform borders matching the top-left pixel.
+	"""
+	if image.size[0] == 0 or image.size[1] == 0:
+		return image
+	if image.mode in ('1', 'L', 'RGB', 'RGBA', 'LA', 'P', 'PA', 'CMYK'):
+		bbox = _pillow_border_bbox(image)
+	else:
+		bbox = _numpy_border_bbox(image)
+	if bbox is not None and bbox != (0, 0) + image.size:
+		return image.crop(bbox)
+	return image
+
+
+def preprocess_image(
+	image,  # type: Image.Image
+	exif_transpose=True,  # type: bool
+	background_color=(255, 255, 255),  # type: tuple[int, int, int] | None
+	crop_borders=True,  # type: bool
+):
+	# type: (...) -> Image.Image
+	"""
+	Preprocess an image before hashing.
+
+	Applies optional EXIF orientation transposition, fills alpha transparency
+	with a solid background color, and crops uniform borders matching the
+	top-left pixel.
+
+	@image must be a PIL instance.
+	@exif_transpose apply EXIF orientation tag before hashing.
+	@background_color RGB background color used to composite transparent images,
+		or None to keep transparency unchanged.
+	@crop_borders crop uniform borders matching the top-left pixel.
+	"""
+	if exif_transpose:
+		transposed = ImageOps.exif_transpose(image)
+		if transposed is not None:
+			image = transposed
+
+	if background_color is not None:
+		if 'A' in image.getbands() or 'transparency' in image.info:
+			rgba = image.convert('RGBA')
+			background = Image.new('RGBA', image.size, background_color)
+			image = Image.alpha_composite(background, rgba).convert('RGB')
+		elif image.mode == 'P':
+			image = image.convert('RGB')
+
+	if crop_borders:
+		image = _crop_uniform_borders(image)
+
+	return image
+
+
+def phash(image, hash_size=8, highfreq_factor=4, resample=ANTIALIAS):
+	# type: (Image.Image, int, int, int) -> ImageHash
 	"""
 	Perceptual Hash computation.
 
@@ -270,13 +366,48 @@ def phash(image, hash_size=8, highfreq_factor=4):
 
 	import scipy.fftpack
 	img_size = hash_size * highfreq_factor
-	image = image.convert('L').resize((img_size, img_size), ANTIALIAS)
+	image = image.convert('L').resize((img_size, img_size), resample)
 	pixels = numpy.asarray(image)
 	dct = scipy.fftpack.dct(scipy.fftpack.dct(pixels, axis=0), axis=1)
 	dctlowfreq = dct[:hash_size, :hash_size]
 	med = numpy.median(dctlowfreq)
 	diff = dctlowfreq > med
 	return ImageHash(diff)
+
+
+def iscc_content_hash(
+	image,  # type: Image.Image
+	hash_size=8,  # type: int
+	highfreq_factor=4,  # type: int
+	exif_transpose=True,  # type: bool
+	background_color=(255, 255, 255),  # type: tuple[int, int, int] | None
+	crop_borders=True,  # type: bool
+):
+	# type: (...) -> ImageHash
+	"""
+	ISCC Content-Code Image hash computation (ISO 24138:2024).
+
+	Preprocesses the image (EXIF transpose, white background for alpha
+	transparency, exact uniform border cropping) and computes a perceptual
+	hash using BICUBIC resampling. Border cropping checks for exact equality
+	with the top-left pixel, matching ``iscc-sdk`` prior to v0.9.7
+	(``image_trim_tolerant=False``) rather than tolerant trimming of
+	near-uniform borders.
+
+	@image must be a PIL instance.
+	@hash_size side length of the square hash (default 8 for 64-bit ISCC).
+	@highfreq_factor factor for the resized image dimensions (default 4, i.e. 32x32).
+	@exif_transpose apply EXIF orientation tag before hashing.
+	@background_color RGB background color for alpha transparency, or None to skip.
+	@crop_borders crop exact uniform borders matching the top-left pixel.
+	"""
+	image = preprocess_image(
+		image,
+		exif_transpose=exif_transpose,
+		background_color=background_color,
+		crop_borders=crop_borders,
+	)
+	return phash(image, hash_size=hash_size, highfreq_factor=highfreq_factor, resample=BICUBIC)
 
 
 def phash_simple(image, hash_size=8, highfreq_factor=4):

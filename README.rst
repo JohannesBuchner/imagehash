@@ -30,10 +30,20 @@ black & gray fractions (without position information).
 Installation
 ============
 
-Based on PIL/Pillow Image, numpy and scipy.fftpack (for pHash)
-Easy installation through `pypi <https://pypi.python.org/pypi/ImageHash>`_::
+The default installation includes Pillow, NumPy, SciPy and PyWavelets::
 
 	pip install imagehash
+
+For a smaller deployment, install the two required libraries separately::
+
+	pip install pillow numpy
+	pip install --no-deps imagehash
+
+Without SciPy, ``phash`` and ``phash_simple`` use a NumPy DCT. Without
+PyWavelets, ``whash`` uses NumPy for the default Haar wavelet. Other
+wavelets, including ``mode='db4'``, require PyWavelets. When comparing
+stored hashes, keep in mind that floating-point rounding near the hash
+threshold can vary across FFT implementations and platforms.
 
 Basic usage
 ===========

@@ -256,6 +256,19 @@ def average_hash(image, hash_size=8, mean=numpy.mean):
 	return ImageHash(diff)
 
 
+def _dct(pixels, axis=-1):
+	# type: (numpy.ndarray, int) -> numpy.ndarray
+	"""Unnormalized DCT-II along one axis, with optional SciPy acceleration."""
+	try:
+		from scipy.fft import dct
+	except ImportError:
+		try:
+			from scipy.fftpack import dct
+		except ImportError:
+			from ._transforms import _numpy_dct as dct
+	return dct(pixels, axis=axis)
+
+
 def phash(image, hash_size=8, highfreq_factor=4):
 	# type: (Image.Image, int, int) -> ImageHash
 	"""
@@ -268,11 +281,10 @@ def phash(image, hash_size=8, highfreq_factor=4):
 	if hash_size < 2:
 		raise ValueError('Hash size must be greater than or equal to 2')
 
-	import scipy.fftpack
 	img_size = hash_size * highfreq_factor
 	image = image.convert('L').resize((img_size, img_size), ANTIALIAS)
 	pixels = numpy.asarray(image)
-	dct = scipy.fftpack.dct(scipy.fftpack.dct(pixels, axis=0), axis=1)
+	dct = _dct(_dct(pixels, axis=0), axis=1)
 	dctlowfreq = dct[:hash_size, :hash_size]
 	med = numpy.median(dctlowfreq)
 	diff = dctlowfreq > med
@@ -291,11 +303,10 @@ def phash_simple(image, hash_size=8, highfreq_factor=4):
 	if hash_size < 2:
 		raise ValueError('Hash size must be greater than or equal to 2')
 
-	import scipy.fftpack
 	img_size = hash_size * highfreq_factor
 	image = image.convert('L').resize((img_size, img_size), ANTIALIAS)
 	pixels = numpy.asarray(image)
-	dct = scipy.fftpack.dct(pixels)
+	dct = _dct(pixels)
 	dctlowfreq = dct[:hash_size, 1:hash_size + 1]
 	avg = dctlowfreq.mean()
 	diff = dctlowfreq > avg
@@ -365,7 +376,12 @@ def whash(image, hash_size=8, image_scale=None, mode='haar', remove_max_haar_ll=
 					'db4' - Daubechies wavelets
 	@remove_max_haar_ll - remove the lowest low level (LL) frequency using Haar wavelet.
 	"""
-	import pywt
+	try:
+		import pywt
+	except ImportError:
+		if mode != 'haar':
+			raise ImportError("Install PyWavelets (pywt) for non-Haar wavelet modes such as 'db4'.")
+		pywt = None
 	if image_scale is not None:
 		assert image_scale & (image_scale - 1) == 0, 'image_scale is not power of 2'
 	else:
@@ -382,16 +398,16 @@ def whash(image, hash_size=8, image_scale=None, mode='haar', remove_max_haar_ll=
 	image = image.convert('L').resize((image_scale, image_scale), ANTIALIAS)
 	pixels = numpy.asarray(image) / 255.
 
-	# Remove low level frequency LL(max_ll) if @remove_max_haar_ll using haar filter
-	if remove_max_haar_ll:
-		coeffs = pywt.wavedec2(pixels, 'haar', level=ll_max_level)
-		coeffs = list(coeffs)
-		coeffs[0] *= 0
-		pixels = pywt.waverec2(coeffs, 'haar')
+	if pywt is None:
+		from ._transforms import _numpy_haar_ll
+		dwt_low = _numpy_haar_ll(pixels, dwt_level, ll_max_level if remove_max_haar_ll else 0)
+	else:
+		if remove_max_haar_ll:
+			coeffs = list(pywt.wavedec2(pixels, 'haar', level=ll_max_level))
+			coeffs[0] *= 0
+			pixels = pywt.waverec2(coeffs, 'haar')
 
-	# Use LL(K) as freq, where K is log2(@hash_size)
-	coeffs = pywt.wavedec2(pixels, mode, level=dwt_level)
-	dwt_low = coeffs[0]
+		dwt_low = pywt.wavedec2(pixels, mode, level=dwt_level)[0]
 
 	# Subtract median and compute hash
 	med = numpy.median(dwt_low)
@@ -448,8 +464,8 @@ def colorhash(image, binbits=3):
 		values.append(min(maxvalue - 1, int(counts / c * maxvalue)))
 	# print(values)
 	bitarray = []
-	for v in values:
-		bitarray += [v // (2**(binbits - i - 1)) % 2**(binbits - i) > 0 for i in range(binbits)]
+	for value in values:
+		bitarray += [value // (2**(binbits - i - 1)) % 2**(binbits - i) > 0 for i in range(binbits)]
 	return ImageHash(numpy.asarray(bitarray).reshape((-1, binbits)))
 
 

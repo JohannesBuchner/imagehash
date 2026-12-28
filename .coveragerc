@@ -6,6 +6,7 @@
 branch = True
 include = 
         imagehash/__init__.py
+        imagehash/_transforms.py
         find_similar_images.py
 
 
